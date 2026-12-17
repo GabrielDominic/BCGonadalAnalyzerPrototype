@@ -5,7 +5,8 @@ numpy
 opencv-python-headless
 pydantic
 xgboost
-scikit-learn
+scikit-learn==1.7.2
+imbalanced-learn==0.14.1
 scikit-image
 onnxruntime
 joblib

@@ -48,7 +48,8 @@ model_manager = ModelManager()
 
 origins = [
     "http://localhost:3000",
-    "https://bcgonadalanalyzerprototype.onrender.com", 
+    "https://bc-gonadal-analyzer-prototype.vercel.app",
+    "https://bcgonadalanalyzerprototype.onrender.com" 
 ]
 
 app.add_middleware(
@@ -79,8 +80,8 @@ def preprocess_for_onnx(img_bgr):
     img_transposed = np.transpose(img_normalized, (2, 0, 1))
     return np.expand_dims(img_transposed, axis=0).astype(np.float32)
 
-MALE_CATEGORIES   = ["developing", "mature", "spawning", "spent"]
-FEMALE_CATEGORIES = ["developing", "mature", "spawning", "spent"]
+MALE_CATEGORIES   = ["developing", "maturing", "spawning", "spent"]
+FEMALE_CATEGORIES = ["developing", "maturing", "spawning", "spent"]
 
 GLCM_NAMES  = ["contrast_mean","contrast_std","homogeneity_mean","homogeneity_std",
                 "energy_mean","energy_std","correlation_mean","correlation_std"]
