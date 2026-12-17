@@ -2,6 +2,52 @@
 
 import { useEffect, useState } from "react";
 
+const BACKEND_URL =
+  process.env.NEXT_PUBLIC_BACKEND_URL ||
+  (process.env.NODE_ENV === "development"
+    ? "http://127.0.0.1:8000"
+    : "https://bcgonadalanalyzerprototype.onrender.com");
+
+async function compressImageForUpload(file: File): Promise<File> {
+  if (!file.type.startsWith("image/")) {
+    return file;
+  }
+
+  const image = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext("2d");
+
+  if (!context) {
+    image.close();
+    throw new Error("Could not prepare the image for upload.");
+  }
+
+  context.drawImage(image, 0, 0);
+  image.close();
+
+  for (const quality of [0.95, 0.9, 0.85, 0.8]) {
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, "image/webp", quality);
+    });
+
+    if (!blob || blob.type !== "image/webp") {
+      return file;
+    }
+
+    if (blob.size <= file.size * 0.95) {
+      const name = file.name.replace(/\.[^.]+$/, "") || "upload";
+      return new File([blob], `${name}.webp`, {
+        type: "image/webp",
+        lastModified: file.lastModified,
+      });
+    }
+  }
+
+  return file;
+}
+
 export default function UploadForm() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -14,7 +60,7 @@ export default function UploadForm() {
 
   useEffect (() => {
     // Wake up Backend
-    fetch("/api/health").catch(() => {});
+    fetch(`${BACKEND_URL}/health`).catch(() => {});
 
     const handleEsc = (e: KeyboardEvent) => {
       if(e.key === "Escape")
@@ -59,13 +105,20 @@ export default function UploadForm() {
     setError(null);
     setResult(null);
 
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("sex", sex);
-    formData.append("model_choice", modelChoice);
-
     try {
-      const res = await fetch("/api/predict", {
+      const uploadFile = await compressImageForUpload(file);
+      if (uploadFile !== file) {
+        console.info(
+          `Compressed image upload from ${file.size} to ${uploadFile.size} bytes.`
+        );
+      }
+
+      const formData = new FormData();
+      formData.append("file", uploadFile);
+      formData.append("sex", sex);
+      formData.append("model_choice", modelChoice);
+
+      const res = await fetch(`${BACKEND_URL}/predict`, {
         method: "POST",
         body: formData,
       });
@@ -285,7 +338,7 @@ export default function UploadForm() {
           >
             {loading ? (
               <div className="flex items-center justify-center space-x-4">
-                  <p>Processing Specimen...</p>
+                  <p>Optimizing &amp; Processing Specimen...</p>
                   <div className="w-6 h-6 border-4 border-blue-500 rounded-full animate-spin border-t-transparent"></div>
               </div>
             ) : ("Analyze Specimen")}
